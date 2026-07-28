@@ -1,2 +1,5 @@
 # 分析记录包含个人战略决策，不提交到版本控制
 analyses/
+
+# Claude 内部工作目录
+.claude/worktrees/
