@@ -34,12 +34,21 @@ description: 用 MECE 问题树方法帮助用户结构化复杂技术战略决�
 
 ### 入口分支：完整模式 vs 快速模式
 
-Skill 启动时，如果检测到 `analyses/` 下有用户之前完成的分析，先问：
+Skill 启动时，如果检测到 `analyses/` 下有用户之前完成的分析：
+
+1. **读取 `analyses/_meta.yaml`** 获取跨分析模式和待复盘列表
+2. 按以下格式问候：
 
 > "欢迎回来。我注意到你之前有过 [N] 次分析记录。[列出最近 1-2 次的日期和主题]"
 >
-> "你想：**A. 继续上次分析** | **B. 开始新分析（完整 6 阶段）** | **C. 快速模式（3 阶段精简版）**"
+> [如果有待复盘项（`pending_reviews` 中 `status: pending` 且 `due` 已过）：]
+> "⚠️ 你有一份 [日期] 设定的复盘到期待完成 —— `[scenario_label]`。要先做复盘还是跳过？"
 >
+> [从 `_meta.yaml` 的 `patterns` 中选 1 个 confidence: high 的 pattern，作为个性化上下文：]
+> "另外，我注意到你在之前的分析中通常 [pattern 的一句话概括]。这次的分析要从这个起点开始，还是完全重新出发？"
+>
+> "你想：**A. 继续上次分析** | **B. 开始新分析（完整 6 阶段）** | **C. 快速模式（3 阶段精简版）**"
+
 > "快速模式跳过问题重构和 Issue Tree 展开，直接从诊断假设开始。适合你已经想过一段时间、不需要从头梳理的情况。"
 
 **快速模式**（选项 C）：
@@ -80,7 +89,9 @@ C. "[重构版本3]"
 
 ### Phase 2: Issue Tree 展开
 
-**触发**：Phase 1 确认后，**立即用 Read 工具读取 `frameworks/tech-strategy.yaml` 和 `frameworks/alibaba-strategy.yaml`**，获取 MECE 维度和追问列表。
+**触发**：Phase 1 确认后，**立即用 Read 工具读取 `frameworks/tech-strategy.yaml`、`frameworks/alibaba-strategy.yaml` 和 `templates/issue_tree.md`**，获取 MECE 维度、追问列表和构建检查清单。
+
+按照 templates/issue_tree.md 的检查清单构建 Issue Tree。
 
 将 tech-strategy.yaml 的 4 个 MECE 维度应用到用户的具体问题上，一次性展示完整的 2 层 Issue Tree：
 
@@ -173,6 +184,12 @@ site:github.com {project}/discussions "{keywords}"
 
 ### Phase 5: 战略选择
 
+**在输出 scenario 之前**，先问用户一句：
+
+> "在我给你方案之前 —— 你有没有已经在脑子里盘旋但没说出来的选项？有时候最好的方案是你自己半成型的那个想法。"
+
+如果用户有提案，将其纳入 scenario 之一或与 AI 生成的方案并列。
+
 输出 2-3 个 scenario（场景方案），不给单一推荐。
 
 每个 scenario 包含：
@@ -200,6 +217,8 @@ site:github.com {project}/discussions "{keywords}"
 ---
 
 ### Phase 6: 行动方案
+
+**触发**：Phase 5 确认 scenario 后，**先用 Read 工具读取 `templates/action_plan.md`**，获取行动方案构建检查清单。
 
 分三部分输出，明确分开标注：
 
@@ -235,7 +254,24 @@ site:github.com {project}/discussions "{keywords}"
 
 ### Phase 结束：持久化
 
-分析结束后，**将完整结果写入 `analyses/[日期]-[主题].md`**，包含：
+分析结束后，做三件事：
+
+**1. 写入分析文件** `analyses/[日期]-[主题].md`，以 YAML front matter 开头：
+
+```yaml
+---
+date: YYYY-MM-DD
+mode: full | quick
+phases_completed: [1, 2, 3, 4, 5, 6]
+hypothesis_ids: [depth_not_direction, composition_advantage]
+hypothesis_confirmed: true | false
+scenario_chosen: A | B | C（或自定义标签）
+scenario_label: "一句话描述"
+pending_review: YYYY-MM-DD（Phase 6 有复盘触发器时填写）
+---
+```
+
+接着是分析正文，包含：
 
 - 重构后的问题
 - Issue Tree
@@ -245,9 +281,16 @@ site:github.com {project}/discussions "{keywords}"
 - 战略路线图和 2 周行动
 - 复盘触发器（预设的 4 个回顾问题）
 
-写入后告知用户文件路径。
+**2. 更新 `analyses/_meta.yaml`**：
+- `total_analyses` += 1
+- 更新 `hypothesis_hits`（给本次确认的假设各 +1）
+- 检查 `recurring_dimensions`（本次最纠结的维度是否已经在列表里）
+- 如果有新的 `pattern` 值得记录，加入 `patterns` 列表（包含 `id`, `text`, `evidence`, `confidence`）
+- 如果有复盘触发器，写入 `pending_reviews`
 
-如果用户再次使用此 Skill，先检查 `analyses/` 下是否有之前的分析。如有，问用户是想继续上次的分析还是开始新的。
+**3. 告知用户**：分析文件路径 + "下次回来时，我会根据你的历史模式给你更个性化的起点。"
+
+如果用户再次使用此 Skill，先检查 `analyses/` 下是否有之前的分析和 `_meta.yaml`。如有，遵循入口分支逻辑。
 
 ---
 
@@ -265,6 +308,7 @@ site:github.com {project}/discussions "{keywords}"
 | 快速模式用户发现需要完整流程 | 允许随时切换。"你觉得哪个维度需要展开？我们可以随时回到完整模式的 Phase 2 做 Issue Tree。" |
 | 用户选了 Scenario 但对下三路检查没信心 | 不说"你可以的"。说："下三路不是需要你满分，是让你知道'哪个短板是致命的必须补，哪个可以接受'。你觉得哪个你最担心？" |
 | 2 周后回来做复盘时发现没执行 | 不指责。说："没执行本身是一个信号。是你对这个方向没动力（上三路问题），还是时间分配有问题（下三路组织问题）？" 把"没做"也变成诊断素材 |
+| 启动时发现有待复盘项（`_meta.yaml` 中 `pending_reviews`） | 在欢迎语之后、列出选项之前提醒。用户选择"先复盘"则加载原分析文件，从 4 个 AAR 问题开始；选择"跳过"则正常进入选项 |
 
 ## 禁止行为
 

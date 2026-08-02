@@ -90,9 +90,10 @@ strategic-issue-tree/
 │   ├── tech-strategy.yaml              # MECE 框架：4 维度 + 追问 + 默认假设
 │   └── alibaba-strategy.yaml           # 阿里战略思维框架
 ├── templates/
-│   ├── issue_tree.md                   # Issue Tree 输出模板
-│   └── action_plan.md                  # 行动方案输出模板
-└── analyses/                           # 分析记录（不提交到 git）
+│   ├── issue_tree.md                   # Issue Tree 构建检查清单（Phase 2 LLM 读取）
+│   └── action_plan.md                  # 行动方案构建检查清单（Phase 6 LLM 读取）
+├── analyses/                           # 分析记录（不提交到 git）
+│   └── _meta.yaml                      # 跨分析模式积累和复盘追踪
 ```
 
 ## MVP 范围
@@ -111,8 +112,9 @@ strategic-issue-tree/
 ## 下一步
 
 这个项目本身也在迭代中。当前最高优先级的改进方向：
-- [ ] 积累真实使用案例（5+ 次完整会话），从中提炼模式
-- [ ] 快速模式（3 阶段精简版）给回头用户
+- [ ] ~~积累真实使用案例（5+ 次完整会话），从中提炼模式~~ → 已实现 `analyses/_meta.yaml` 自动追踪
+- [ ] 复盘闭环：下次启动时自动检查待复盘项，提醒用户
+- [ ] 快速模式（3 阶段精简版）给回头用户 ✅ 已实现
 - [ ] Notion 集成 —— 分析结果自动同步到 Notion 数据库
 
 ## 灵感来源
